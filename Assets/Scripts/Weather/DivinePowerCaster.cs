@@ -119,7 +119,7 @@ namespace TheGodAbove.Weather
                     float rem = cooldownTimers.TryGetValue(power, out float c) ? c : 0f;
                     if (hudController != null)
                     {
-                        hudController.SetActionPrompt($"⏳ {def.displayName} is recharging ({rem:F0}s remaining)...");
+                        hudController.SetActionPrompt($"[Recharging] {def.displayName} ({rem:F0}s remaining)...");
                     }
                 }
             }
@@ -133,10 +133,10 @@ namespace TheGodAbove.Weather
 
                 string prompt = power switch
                 {
-                    DivinePowerType.Hot => "☄️ Heat: Click the island to call down an Asteroid strike from the sky!",
-                    DivinePowerType.Lightning => "⚡ Lightning: Click the island to strike with heavenly Zap lightning!",
-                    DivinePowerType.Wind => "🌪️ Wind: Click the island to unleash a destructive Wind storm!",
-                    DivinePowerType.Cold => "❄️ Cold: Click the island to unleash a freezing Hail and snow blizzard!",
+                    DivinePowerType.Hot => "Heat: Click the island to call down an Asteroid strike from the sky!",
+                    DivinePowerType.Lightning => "Lightning: Click the island to strike with heavenly Zap lightning!",
+                    DivinePowerType.Wind => "Wind: Click the island to unleash a destructive Wind storm!",
+                    DivinePowerType.Cold => "Cold: Click the island to unleash a freezing Hail blizzard!",
                     _ => "Click the island to cast divine disaster"
                 };
 
@@ -171,7 +171,7 @@ namespace TheGodAbove.Weather
                         float rem = cooldownTimers.TryGetValue(activePower, out float c) ? c : 0f;
                         if (hudController != null)
                         {
-                            hudController.SetActionPrompt($"⏳ {def.displayName} is recharging ({rem:F0}s remaining)...");
+                            hudController.SetActionPrompt($"[Recharging] {def.displayName} ({rem:F0}s remaining)...");
                         }
                     }
                 }
@@ -233,8 +233,8 @@ namespace TheGodAbove.Weather
             OnPowerCast?.Invoke(def.powerType, Vector3.zero, 0f);
 
             string resultPrompt = def.powerType == DivinePowerType.Sunny
-                ? "☀️ Sunny Blessing applied: Warm harvest light and optimal growth conditions!"
-                : "🌧️ Rain Blessing applied: Rainfall hydrating the entire island for plant growth!";
+                ? "Sunny Blessing applied: Warm harvest light and optimal growth conditions!"
+                : "Rain Blessing applied: Rainfall hydrating the entire island for plant growth!";
 
             if (hudController != null)
             {
@@ -251,7 +251,7 @@ namespace TheGodAbove.Weather
                 float rem = cooldownTimers[def.powerType];
                 if (hudController != null)
                 {
-                    hudController.SetActionPrompt($"⏳ {def.displayName} is recharging ({rem:F0}s remaining)...");
+                    hudController.SetActionPrompt($"[Recharging] {def.displayName} ({rem:F0}s remaining)...");
                 }
                 return;
             }

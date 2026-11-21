@@ -62,6 +62,7 @@ namespace TheGodAbove.UI
         [SerializeField] private Image happinessFillImage;
         [SerializeField] private TMP_Text happinessPercentText;
         [SerializeField] private TMP_Text happinessStateText;
+        [SerializeField] private Image happinessPillImage;
 
         [Header("--- Bottom Center: Action Bar & Prompts ---")]
         [SerializeField] private TMP_Text actionPromptText;
@@ -261,8 +262,8 @@ namespace TheGodAbove.UI
             if (peopleText != null) peopleText.text = $"{people:N0}";
             if (peopleTrendText != null)
             {
-                if (trend > 0) peopleTrendText.text = $"<color=#64FF64>+{trend}/d</color>";
-                else if (trend < 0) peopleTrendText.text = $"<color=#FF6464>{trend}/d</color>";
+                if (trend > 0) peopleTrendText.text = $"<color=#64FF64>+{trend} / day</color>";
+                else if (trend < 0) peopleTrendText.text = $"<color=#FF6464>{trend} / day</color>";
                 else peopleTrendText.text = "<color=#AAAAAA>--</color>";
             }
 
@@ -339,7 +340,12 @@ namespace TheGodAbove.UI
             if (happinessStateText != null)
             {
                 happinessStateText.text = state;
-                happinessStateText.color = barColor;
+                happinessStateText.color = Color.white;
+            }
+
+            if (happinessPillImage != null)
+            {
+                happinessPillImage.color = Color.white;
             }
 
             if (happinessFillImage != null)
