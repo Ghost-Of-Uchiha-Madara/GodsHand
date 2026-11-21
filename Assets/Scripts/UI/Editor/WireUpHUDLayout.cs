@@ -4,6 +4,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.Events;
 using TMPro;
 
 namespace TheGodAbove.UI.Editor
@@ -37,10 +38,10 @@ namespace TheGodAbove.UI.Editor
             }
 
             // Ensure GraphicRaycaster
-            if (canvasGO.GetComponent<GraphicRaycaster>() == null)
-            {
-                canvasGO.AddComponent<GraphicRaycaster>();
-            }
+            var raycaster = canvasGO.GetComponent<GraphicRaycaster>();
+            if (raycaster == null) raycaster = canvasGO.AddComponent<GraphicRaycaster>();
+            raycaster.blockingObjects = GraphicRaycaster.BlockingObjects.None;
+            raycaster.ignoreReversedGraphics = true;
 
             // Ensure HUDController
             var hud = canvasGO.GetComponent<HUDController>();
@@ -61,7 +62,6 @@ namespace TheGodAbove.UI.Editor
             SetProperty(so, "coinsText", coinsVal);
             SetProperty(so, "gemsText", gemsVal);
 
-            // Add Clickable button to + on coins and gems
             EnsureButton(root, "AddCoins", () => {
                 if (Economy.EconomyManager.Instance != null) Economy.EconomyManager.Instance.AddCoins(100);
             });
@@ -130,6 +130,14 @@ namespace TheGodAbove.UI.Editor
                 DivinePowerType.Cold
             };
 
+            // Background container should not block children
+            var bottomPowersT = root.Find("Bottom_DivinePowers");
+            if (bottomPowersT != null)
+            {
+                var bgImg = bottomPowersT.GetComponent<Image>();
+                if (bgImg != null) bgImg.raycastTarget = false;
+            }
+
             for (int i = 0; i < powerNames.Length; i++)
             {
                 string pName = "Power_" + powerNames[i];
@@ -139,7 +147,27 @@ namespace TheGodAbove.UI.Editor
                 var btn = powerT.GetComponent<Button>();
                 if (btn == null) btn = powerT.gameObject.AddComponent<Button>();
 
-                // Add selection glow outline if not present
+                // 1. Explicitly enable raycastTarget on the button image so mouse clicks register!
+                var iconImg = powerT.GetComponent<Image>();
+                if (iconImg != null)
+                {
+                    iconImg.raycastTarget = true;
+                    btn.targetGraphic = iconImg;
+                }
+
+                // 2. Button visual feedback
+                var colors = btn.colors;
+                colors.normalColor = Color.white;
+                colors.highlightedColor = new Color(1.18f, 1.18f, 1.18f, 1f);
+                colors.pressedColor = new Color(0.72f, 0.72f, 0.72f, 1f);
+                colors.selectedColor = Color.white;
+                btn.colors = colors;
+
+                var nav = btn.navigation;
+                nav.mode = Navigation.Mode.None;
+                btn.navigation = nav;
+
+                // 3. Selection glow outline
                 var glowT = powerT.Find("SelectedGlow");
                 if (glowT == null)
                 {
@@ -154,12 +182,15 @@ namespace TheGodAbove.UI.Editor
                     glowImg.rectTransform.sizeDelta = new Vector2(12f, 12f);
                     glowT = glowGO.transform;
                 }
+                var gImg = glowT.GetComponent<Image>();
+                if (gImg != null) gImg.raycastTarget = false;
                 glowT.gameObject.SetActive(i == 0); // Sunny selected by default
 
-                // Cooldown ring image & text
+                // 4. Cooldown ring image & text
                 var cdRingImg = FindComponent<Image>(powerT, "CooldownRing");
                 if (cdRingImg != null)
                 {
+                    cdRingImg.raycastTarget = false;
                     cdRingImg.type = Image.Type.Filled;
                     cdRingImg.fillMethod = Image.FillMethod.Radial360;
                     cdRingImg.fillOrigin = (int)Image.Origin360.Top;
@@ -167,12 +198,43 @@ namespace TheGodAbove.UI.Editor
                     cdRingImg.fillAmount = 0f;
                 }
                 var cdTxt = FindComponent<TMP_Text>(powerT, "Cooldown");
-                if (cdTxt != null) cdTxt.gameObject.SetActive(false);
+                if (cdTxt != null)
+                {
+                    cdTxt.raycastTarget = false;
+                    cdTxt.gameObject.SetActive(false);
+                }
 
-                var iconImg = powerT.GetComponent<Image>();
+                // 5. Child label texts and badges should not block the button
                 var nameTxt = FindComponent<TMP_Text>(powerT, "Name");
-                var badgeTxt = FindComponent<TMP_Text>(powerT, "Key");
+                if (nameTxt != null) nameTxt.raycastTarget = false;
 
+                var badgeT = powerT.Find("HotkeyBadge");
+                if (badgeT != null)
+                {
+                    var bImg = badgeT.GetComponent<Image>();
+                    if (bImg != null) bImg.raycastTarget = false;
+                    var bTxt = badgeT.GetComponentInChildren<TMP_Text>();
+                    if (bTxt != null) bTxt.raycastTarget = false;
+                }
+                var badgeTxt = FindComponent<TMP_Text>(powerT, "Key");
+                if (badgeTxt != null) badgeTxt.raycastTarget = false;
+
+                // 6. Add persistent OnClick event in Inspector with EditorAndRuntime state
+                int powerIndex = i;
+                while (btn.onClick.GetPersistentEventCount() > 0)
+                {
+                    UnityEventTools.RemovePersistentListener(btn.onClick, 0);
+                }
+                UnityEventTools.AddIntPersistentListener(btn.onClick, hud.OnPowerButtonClicked, powerIndex);
+                var btnSo = new SerializedObject(btn);
+                var callsProp = btnSo.FindProperty("m_OnClick.m_PersistentCalls.m_Calls");
+                if (callsProp.arraySize > 0)
+                {
+                    callsProp.GetArrayElementAtIndex(0).FindPropertyRelative("m_CallState").enumValueIndex = 1; // EditorAndRuntime
+                    btnSo.ApplyModifiedProperties();
+                }
+
+                // 7. Register in SerializedProperty
                 powerSlotsProp.InsertArrayElementAtIndex(i);
                 var elem = powerSlotsProp.GetArrayElementAtIndex(i);
                 elem.FindPropertyRelative("powerType").enumValueIndex = (int)powerTypes[i];
@@ -221,7 +283,7 @@ namespace TheGodAbove.UI.Editor
                 WireVolumeSlider(settingsModalT, "Track3", "Knob3", "Value3", 1.25f, "x", 0.5f, 2.5f);
 
                 // Fullscreen toggle button
-                var fsToggle = EnsureButton(settingsModalT, "FullscreenToggle", () => {
+                EnsureButton(settingsModalT, "FullscreenToggle", () => {
                     Screen.fullScreen = !Screen.fullScreen;
                 });
 
@@ -259,6 +321,26 @@ namespace TheGodAbove.UI.Editor
                 {
                     var hudInstance = (GameObject)PrefabUtility.InstantiatePrefab(hudPrefab);
                     hudInstance.name = "GameHUD_Canvas";
+
+                    // Bind to managers
+                    var hudComp = hudInstance.GetComponent<HUDController>();
+                    var dpc = Object.FindFirstObjectByType<TheGodAbove.Weather.DivinePowerCaster>();
+                    if (dpc != null)
+                    {
+                        var soDpc = new SerializedObject(dpc);
+                        var prop = soDpc.FindProperty("hudController");
+                        if (prop != null) prop.objectReferenceValue = hudComp;
+                        soDpc.ApplyModifiedProperties();
+                    }
+
+                    var gm = Object.FindFirstObjectByType<TheGodAbove.Core.GameManager>();
+                    if (gm != null)
+                    {
+                        var soGm = new SerializedObject(gm);
+                        var prop = soGm.FindProperty("hudController");
+                        if (prop != null) prop.objectReferenceValue = hudComp;
+                        soGm.ApplyModifiedProperties();
+                    }
                 }
 
                 EditorSceneManager.SaveScene(worldScene);
@@ -271,6 +353,9 @@ namespace TheGodAbove.UI.Editor
             var track = FindTransform(root, trackName);
             var valTxt = FindComponent<TMP_Text>(root, valueTxtName);
             if (track == null) return;
+
+            var tImg = track.GetComponent<Image>();
+            if (tImg != null) tImg.raycastTarget = true;
 
             var slider = track.GetComponent<Slider>();
             if (slider == null) slider = track.gameObject.AddComponent<Slider>();
@@ -294,6 +379,31 @@ namespace TheGodAbove.UI.Editor
             if (t == null) return null;
             var btn = t.GetComponent<Button>();
             if (btn == null) btn = t.gameObject.AddComponent<Button>();
+
+            var img = t.GetComponent<Image>();
+            if (img != null)
+            {
+                img.raycastTarget = true;
+                btn.targetGraphic = img;
+            }
+            var txt = t.GetComponent<TMP_Text>();
+            if (txt != null)
+            {
+                txt.raycastTarget = true;
+                if (btn.targetGraphic == null) btn.targetGraphic = txt;
+            }
+
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f);
+            colors.pressedColor = new Color(0.75f, 0.75f, 0.75f, 1f);
+            colors.selectedColor = Color.white;
+            btn.colors = colors;
+
+            var nav = btn.navigation;
+            nav.mode = Navigation.Mode.None;
+            btn.navigation = nav;
+
             if (onClick != null)
             {
                 btn.onClick.RemoveAllListeners();
@@ -310,6 +420,7 @@ namespace TheGodAbove.UI.Editor
             if (slider == null) slider = t.gameObject.AddComponent<Slider>();
             if (fillImg != null)
             {
+                fillImg.raycastTarget = false;
                 fillImg.type = Image.Type.Filled;
                 fillImg.fillMethod = Image.FillMethod.Horizontal;
                 slider.targetGraphic = fillImg;

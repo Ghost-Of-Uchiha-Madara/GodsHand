@@ -61,6 +61,7 @@ namespace TheGodAbove.Weather
         {
             if (hudController != null)
             {
+                hudController.OnPowerSelected -= HandlePowerSelected;
                 hudController.OnPowerSelected += HandlePowerSelected;
             }
         }
@@ -157,17 +158,30 @@ namespace TheGodAbove.Weather
 
             var def = DivinePowerDefinition.GetDefault(activePower);
 
-            // Blessings are handled directly upon selection; only disasters cast via mouse click on ground
-            if (def.category == PowerCategory.Blessing) return;
-
-            if (targetIndicator == null || !targetIndicator.IsTargetingValid)
-                return;
-
-            Vector3 hitPos = targetIndicator.TargetPosition;
-
             if (mouse.leftButton.wasPressedThisFrame)
             {
-                TryCastDisaster(def, hitPos);
+                if (def.category == PowerCategory.Blessing)
+                {
+                    if (!IsOnCooldown(activePower))
+                    {
+                        CastBlessing(def);
+                    }
+                    else
+                    {
+                        float rem = cooldownTimers.TryGetValue(activePower, out float c) ? c : 0f;
+                        if (hudController != null)
+                        {
+                            hudController.SetActionPrompt($"⏳ {def.displayName} is recharging ({rem:F0}s remaining)...");
+                        }
+                    }
+                }
+                else
+                {
+                    if (targetIndicator != null && targetIndicator.IsTargetingValid)
+                    {
+                        TryCastDisaster(def, targetIndicator.TargetPosition);
+                    }
+                }
             }
         }
 

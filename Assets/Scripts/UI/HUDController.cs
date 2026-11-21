@@ -348,9 +348,15 @@ namespace TheGodAbove.UI
             }
         }
 
+        public void OnPowerButtonClicked(int powerIndex)
+        {
+            SelectPower((DivinePowerType)powerIndex);
+        }
+
         public void SelectPower(DivinePowerType power)
         {
             selectedPower = power;
+            Debug.Log($"[HUDController] Power selected: {power}");
 
             foreach (var slot in powerSlots)
             {
