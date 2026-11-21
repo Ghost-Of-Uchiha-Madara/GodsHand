@@ -25,6 +25,12 @@ namespace TheGodAbove.UI
         {
             if (!Application.isPlaying) return;
 
+            if (HUDController.Instance != null || Object.FindFirstObjectByType<HUDController>() != null)
+            {
+                Debug.Log("[UISceneLoader] HUDController already present in scene. Skipping additive UI load.");
+                return;
+            }
+
             bool isLoaded = false;
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {

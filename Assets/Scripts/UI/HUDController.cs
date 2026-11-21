@@ -147,6 +147,29 @@ namespace TheGodAbove.UI
             if (settingsCloseButton != null)
                 settingsCloseButton.onClick.AddListener(() => ToggleSettingsModal(false));
 
+            if (restartButton != null)
+                restartButton.onClick.AddListener(() =>
+                {
+                    Time.timeScale = 1f;
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
+                });
+
+            if (quitButton != null)
+                quitButton.onClick.AddListener(() =>
+                {
+#if UNITY_EDITOR
+                    UnityEditor.EditorApplication.isPlaying = false;
+#else
+                    Application.Quit();
+#endif
+                });
+
+            if (helpButton != null)
+                helpButton.onClick.AddListener(() =>
+                {
+                    SetActionPrompt("Select any power (1-6) and click/drag on the terrain to affect temperature, moisture, and nature!");
+                });
+
             if (upgradeButton != null)
                 upgradeButton.onClick.AddListener(HandleUpgradeClick);
 
